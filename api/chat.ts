@@ -19,11 +19,11 @@ function reply(status: number, body: object, extra: Record<string, string> = {})
 
 function validImage(image: Image) {
   if (!image || typeof image.data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data) || image.data.length % 4) return false;
-  const bytes = Buffer.from(image.data, 'base64');
+  const bytes = atob(image.data);
   if (bytes.length > IMAGE_LIMIT) return false;
-  if (image.mime === 'image/png') return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
-  if (image.mime === 'image/jpeg') return bytes.subarray(0, 3).toString('hex') === 'ffd8ff';
-  return image.mime === 'image/webp' && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  if (image.mime === 'image/png') return bytes.startsWith('\x89PNG\r\n\x1a\n');
+  if (image.mime === 'image/jpeg') return bytes.startsWith('\xff\xd8\xff');
+  return image.mime === 'image/webp' && bytes.startsWith('RIFF') && bytes.slice(8, 12) === 'WEBP';
 }
 
 export default {
@@ -62,7 +62,8 @@ export default {
       return reply(400, { error: 'تعذّر قراءة السؤال أو المرفق.' });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const runtime = globalThis as typeof globalThis & { process?: { env: Record<string, string | undefined> } };
+    const apiKey = runtime.process?.env.GEMINI_API_KEY;
     if (!apiKey) return reply(503, { error: 'المساعد غير مفعّل في إعدادات المشروع.' });
 
     const contents = messages.map((message, index) => {
