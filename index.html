@@ -195,7 +195,7 @@ function ExamDraftAI({course,date,onApply}){
 }
 function AccountPanel({snapshot,restore,onAccount}){
  const h=mentoraH,dlg=l.useRef(null),guest=l.useRef(null),lock=l.useRef(false);
- const [account,setAccount]=l.useState(null),[mode,setMode]=l.useState('login'),[busy,setBusy]=l.useState(false),[note,setNote]=l.useState('');
+ const [account,setAccount]=l.useState(null),[busy,setBusy]=l.useState(false),[note,setNote]=l.useState('');
  const online=['http:','https:'].includes(location.protocol);
  async function action(event,op){
   event.preventDefault();if(lock.current)return;
@@ -205,7 +205,7 @@ function AccountPanel({snapshot,restore,onAccount}){
    const body=op==='save'?{version:account.version,snapshot}:values;
    const result=await fetch('/account/'+op,{method:'POST',headers:{'Content-Type':'application/json',...(account?{Authorization:'Bearer '+account.token}:{})},body:JSON.stringify(body)});
    if(!result.ok){
-     setNote(result.status===409?(op==='save'?'تغيّرت النسخة المحفوظة في جلسة أخرى. احتفظ بتعديلاتك قبل إعادة الدخول.':'تعذّر إنشاء الحساب بهذا الاسم. اختر اسمًا آخر.'):op==='login'?'تعذّر تسجيل الدخول. راجع اسم الحساب وكلمة المرور.':'تعذّر إكمال العملية. أعد المحاولة.');return;
+     setNote(result.status===409&&op==='save'?'تغيّرت النسخة المحفوظة في جلسة أخرى. احتفظ بتعديلاتك قبل إعادة الدخول.':op==='login'?'تعذّر تسجيل الدخول. راجع اسم الحساب وكلمة المرور.':'تعذّر إكمال العملية. أعد المحاولة.');return;
    }
    const data=await result.json();
    if(op==='logout'){setAccount(null);onAccount(false);restore(guest.current);guest.current=null;dlg.current.close();}
@@ -215,10 +215,10 @@ function AccountPanel({snapshot,restore,onAccount}){
   finally{lock.current=false;setBusy(false);}
  }
  return h(l.Fragment,null,h('button',{type:'button',className:'account-launch',onClick:()=>{setNote('');dlg.current.showModal();}},h(Su,{size:18,'aria-hidden':true}),account?'حسابي':'دخول'),
- h('dialog',{ref:dlg,className:'account-box','aria-label':'حساب Mentora'},h('div',{className:'account-head'},h('h2',null,account?account.name:mode==='login'?'تسجيل الدخول':'إنشاء حساب'),h('button',{className:'icon-button',type:'button','aria-label':'إغلاق الحساب',onClick:()=>dlg.current.close()},h(Ou,{size:20}))),
+ h('dialog',{ref:dlg,className:'account-box','aria-label':'حساب Mentora'},h('div',{className:'account-head'},h('h2',null,account?account.name:'تسجيل الدخول'),h('button',{className:'icon-button',type:'button','aria-label':'إغلاق الحساب',onClick:()=>dlg.current.close()},h(Ou,{size:20}))),
  h('p',null,'احفظ خطتك وجداولك ومسوداتك في حساب على هذا الجهاز.'),
  account?h('div',{className:'actions'},h('button',{className:'btn primary',disabled:busy,onClick:e=>action(e,'save')},'حفظ الآن'),h('button',{className:'btn secondary',disabled:busy,onClick:e=>action(e,'logout')},'تسجيل الخروج')):
- h('form',{key:mode,onSubmit:e=>action(e,mode)},h('label',{className:'field'},'اسم الحساب',h('input',{name:'name',autoComplete:'username',required:true,minLength:3,maxLength:50})),h('label',{className:'field'},'كلمة المرور',h('input',{name:'password',type:'password',autoComplete:mode==='login'?'current-password':'new-password',required:true,minLength:10,maxLength:200,placeholder:mode==='register'?'١٠ أحرف على الأقل':''})),h('div',{className:'actions'},h('button',{className:'btn primary',type:'submit',disabled:busy||!online},mode==='login'?'دخول':'إنشاء الحساب'),h('button',{type:'button',className:'btn ghost',disabled:busy,onClick:()=>{setMode(mode==='login'?'register':'login');setNote('');}},mode==='login'?'حساب جديد':'لديّ حساب'))),
+ h('form',{onSubmit:e=>action(e,'login')},h('label',{className:'field'},'اسم الحساب',h('input',{name:'name',autoComplete:'username',required:true,minLength:3,maxLength:50})),h('label',{className:'field'},'كلمة المرور',h('input',{name:'password',type:'password',autoComplete:'current-password',required:true,minLength:10,maxLength:200})),h('div',{className:'actions'},h('button',{className:'btn primary',type:'submit',disabled:busy||!online},'دخول'))),
  h('p',{role:'status'},online?note:'افتح الموقع من المشغّل لاستخدام الحساب.')));
 }
 
